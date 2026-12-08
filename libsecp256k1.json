@@ -12,7 +12,7 @@
         {
             "type": "git",
             "url": "https://github.com/bitcoin-core/secp256k1",
-            "commit": "acf5c55ae6a94e5ca847e07def40427547876101"
+            "commit": "6e2c8bc4ecdc6e71dbe7a368f360d8d453ce435d"
         }
     ],
     "post-install": [
