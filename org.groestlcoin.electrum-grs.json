@@ -2,17 +2,18 @@
     "id": "org.groestlcoin.electrum-grs",
     "sdk": "org.kde.Sdk",
     "runtime": "org.kde.Platform",
-    "runtime-version": "5.15-23.08",
+    "runtime-version": "6.11",
     "base": "com.riverbankcomputing.PyQt.BaseApp",
-    "base-version": "5.15-23.08",
+    "base-version": "6.11",
     "command": "electrum-grs",
     "finish-args": [
-        "--socket=x11",
-        "--env=QT_QPA_PLATFORM=xcb",
+        "--socket=fallback-x11",
         "--socket=pulseaudio",
+        "--socket=wayland",
         "--persist=.electrum-grs",
         "--device=all",
         "--share=ipc",
+        "--talk-name=org.kde.StatusNotifierWatcher",
         "--share=network"
     ],
     "build-options": {
@@ -28,35 +29,34 @@
         "/app/cleanup-BaseApp.sh"
     ],
     "modules": [
-        "shared-modules/libusb/libusb.json",
         "libsecp256k1.json",
         {
-            "name": "zbar",
-            "buildsystem": "autotools",
+            "name": "zxing-cpp",
+            "buildsystem": "cmake-ninja",
+            "subdir": "core",
+            "builddir": true,
             "config-opts": [
-                "--disable-doc",
-                "--disable-video",
-                "--enable-codes=qrcode",
-                "--with-python=python3",
-                "--without-dbus",
-                "--without-gtk",
-                "--without-imagemagick",
-                "--without-java",
-                "--without-npapi",
-                "--without-qt",
-                "--without-qt5",
-                "--without-xshm",
-                "--without-xv"
+                "-DCMAKE_BUILD_TYPE=Release",
+                "-DBUILD_SHARED_LIBS=ON",
+                "-DZXING_C_API=ON",
+                "-DZXING_READERS=ON",
+                "-DZXING_WRITERS=OFF",
+                "-DZXING_ENABLE_1D=OFF",
+                "-DZXING_ENABLE_AZTEC=OFF",
+                "-DZXING_ENABLE_DATAMATRIX=OFF",
+                "-DZXING_ENABLE_MAXICODE=OFF",
+                "-DZXING_ENABLE_PDF417=OFF",
+                "-DZXING_ENABLE_QRCODE=ON"
+            ],
+            "cleanup": [
+                "/lib/cmake",
+                "/lib/pkgconfig"
             ],
             "sources": [
                 {
                     "type": "archive",
-                    "url": "https://www.linuxtv.org/downloads/zbar/zbar-0.23.90.tar.gz",
-                    "sha256": "ff857dd7e3dbe043dac3765b5182c91dfd0477800713a75d15287d797cee60fa"
-                },
-                {
-                    "type": "patch",
-                    "path": "patches/py311.patch"
+                    "url": "https://github.com/zxing-cpp/zxing-cpp/archive/287c85df6f961c8efbfb5ffd736cd9457b8b890e.tar.gz",
+                    "sha256": "97d952c661b1f79d21aacc2ec544ef05c4d1465f55692cc49622ea6a8166ca7b"
                 }
             ]
         },
@@ -65,10 +65,38 @@
         "python3-requirements-hw.json",
         "python3-jsonpatch.json",
         {
+            "name": "python3-electrum_ecc",
+            "buildsystem": "simple",
+            "build-commands": [
+                "pip3 install --verbose --exists-action=i --no-index --find-links=\"file://${PWD}\" --prefix=${FLATPAK_DEST} \"electrum_ecc\" --no-build-isolation"
+            ],
+            "sources": [
+                {
+                    "type": "file",
+                    "url": "https://files.pythonhosted.org/packages/f0/aa/3aab38ecdf6276141264c91c50758df6e59545c87f18247d99b22e62b76f/electrum_ecc-0.0.8.tar.gz",
+                    "sha256": "94869a77de28ee79b7f7e974af5c20b392b949905880a8b26504e28202644106"
+                }
+            ]
+        },
+        {
+            "name": "python3-electrum_aionostr",
+            "buildsystem": "simple",
+            "build-commands": [
+                "pip3 install --verbose --exists-action=i --no-index --find-links=\"file://${PWD}\" --prefix=${FLATPAK_DEST} \"electrum_aionostr\" --no-build-isolation"
+            ],
+            "sources": [
+                {
+                    "type": "file",
+                    "url": "https://files.pythonhosted.org/packages/61/bd/60a5af5dc7c3f94a0a2c2afa9b2ed133a6ffa57399908e8319cfd7d2e89d/electrum_aionostr-0.1.0.tar.gz",
+                    "sha256": "3774f8e8312388272e10851a869c9f4d3d4a54d8d564851c36e2dc40297bec84"
+                }
+            ]
+        },
+        {
             "name": "electrum-grs",
             "buildsystem": "simple",
             "build-commands": [
-                "pip3 install --exists-action=i --no-index --find-links=\"file://${PWD}\" --prefix=${FLATPAK_DEST} .[full]",
+                "pip3 install --exists-action=i --no-index --find-links=\"file://${PWD}\" --prefix=${FLATPAK_DEST} .[gui,crypto] --no-build-isolation",
                 "install -Dp -m 644 org.groestlcoin.electrum-grs.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml",
                 "install -Dp -m 644 electrum_grs/gui/icons/electrum-grs.png /app/share/icons/hicolor/128x128/apps/${FLATPAK_ID}.png",
                 "install -Dp -m 644 electrum-grs.desktop /app/share/applications/${FLATPAK_ID}.desktop",
@@ -78,8 +106,8 @@
             "sources": [
                 {
                     "type": "archive",
-                    "url": "https://github.com/Groestlcoin/electrum-grs/releases/download/v4.5.4/Electrum-grs-4.5.4.tar.gz",
-                    "sha256": "2b93e3a97bc05bca189021b2c446079b800753001cd8e771ee19b2e907ce39f8"
+                    "url": "https://github.com/Groestlcoin/electrum-grs/releases/download/v4.8.4/Electrum-grs-4.8.4.tar.gz",
+                    "sha256": "e6a44313867f537dbeae784d9b3173ecf1b646bcdd56df517085241553bb9325"
                 },
                 {
                     "type": "file",
